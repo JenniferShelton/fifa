@@ -195,10 +195,14 @@ _Optional Parameters:_
 
 ##### 4) Merge Models
 
-Additional script for merging models together, and saving them as a new model. Produces preliminary metrics on the HCC1395 chr1 variants. 
+Merge models and optionally save the result. Merging does not require benchmark
+data. To also produce preliminary metrics on HCC1395 chr1 variants, pass
+`--evaluation-dir /path/to/data`. That directory must contain
+`FFG*_extracted_features.csv`, `real_labels.csv`,
+`1395_tumor_ffpe_wgs_extracted_features.csv`, and `labels.txt`.
 ```bash
 fifa merge --help
-usage: fifa merge [-h] [-o OUTPUT_PATH] -m INPUT_MODELS [INPUT_MODELS ...]
+usage: fifa merge [-h] [-o OUTPUT_PATH] -m INPUT_MODELS [INPUT_MODELS ...] [--evaluation-dir EVALUATION_DIR]
 
 optional arguments:
   -h, --help            show this help message and exit
@@ -207,4 +211,6 @@ optional arguments:
   -m INPUT_MODELS [INPUT_MODELS ...], --input_models INPUT_MODELS [INPUT_MODELS ...]
                         Path file(s) of EBM models to be merged. If intending to use original FIFA models, please specify: NYGC1, NYGC2,
                         HTMCP, or BLGSP
+  --evaluation-dir EVALUATION_DIR
+                        Optionally evaluate using HCC1395 chr1 benchmark data in this directory.
 ```

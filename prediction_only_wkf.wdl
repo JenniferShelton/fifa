@@ -27,6 +27,7 @@ version 1.0
 # An explainable boosting machine model for identifying artifacts caused by formalin-fixed paraffin embedding
 import "wdl/wdl_structs.wdl"
 import "wdl/prediction_only_wkf.wdl" as predictionSubWkf
+import "wdl/fifa.wdl" as fifaTasks
 
 
 workflow PredictionWkfs {
@@ -38,13 +39,25 @@ workflow PredictionWkfs {
         IndexedReference referenceFa
         Array[File]? optionalRnaFiles
         Array[File] models
+        String modelName = "merged"
         # resources
         String qos = "compbio"
         String partition = "cpu"
         String cpuPlatform = "Intel Cascade Lake"
     }
     Array[File] rnaFiles = select_first([optionalRnaFiles, []])
-    
+    if (length(models) > 1) {
+        call fifaTasks.Merge {
+            input:
+                pickles = models,
+                mergedModelId = modelName,
+                modelPath = "~{modelName}.pkl",
+                qos = qos,
+                partition = partition,
+                cpuPlatform = cpuPlatform
+        }
+    }
+    File mergedModel = select_first([Merge.model, models[0]])
     scatter (i in range(length(vcfs))) {
         if (defined(optionalRnaFiles)) {
             call predictionSubWkf.PredictionWkf as rnaPredictionWkfWkf {
@@ -54,7 +67,7 @@ workflow PredictionWkfs {
                     projectId = projectId,
                     vcf = vcfs[i],
                     optionalRnaFile = rnaFiles[i],
-                    models = models,
+                    model = mergedModel, 
                     referenceFa = referenceFa,
                     qos = qos,
                     partition = partition,
@@ -68,7 +81,7 @@ workflow PredictionWkfs {
                     sampleId = sampleIds[i],
                     projectId = projectId,
                     vcf = vcfs[i],
-                    models = models,
+                    model = mergedModel,
                     referenceFa = referenceFa,
                     qos = qos,
                     partition = partition,
@@ -81,5 +94,6 @@ workflow PredictionWkfs {
     output {
         Array[File] fifaVcf = fifaVcfRun
         Array[File] fifaCsv = fifaCsvRun
+        File model = mergedModel
     }
 }

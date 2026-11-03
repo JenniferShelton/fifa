@@ -991,7 +991,7 @@ task Prediction {
         # resources
         Int threads = 1
         Int runRequestThreads =  ceil(threads / 2.0)
-        Int memoryGb = 200
+        Int memoryGb = 64
         Int diskSize = 20
         String qos = "compbio"
         String partition = "cpu"
@@ -1003,6 +1003,7 @@ task Prediction {
         sampleId="~{sampleId}"
         vcf="~{vcf.vcf}"
         extractedFeatures="~{extractedFeatures}"
+        model="~{model}"
         python3 /opt/fifa/src/cli.py \
             predict \
             -s ${sampleId} \
@@ -1047,7 +1048,7 @@ task PredictionWithRna {
         # resources
         Int threads = 4
         Int runRequestThreads =  ceil(threads / 2.0)
-        Int memoryGb = 4
+        Int memoryGb = 48
         Int diskSize = 20
         String qos = "compbio"
         String partition = "cpu"
@@ -1060,6 +1061,7 @@ task PredictionWithRna {
         vcf="~{vcf.vcf}"
         extractedFeatures="~{extractedFeatures}"
         all_rna="~{sep=' ' optionalRnaFile}"
+        model="~{model}"
         python3 /opt/fifa/src/cli.py \
             predict \
             -s ${sampleId} \
@@ -1100,7 +1102,7 @@ task Merge {
         # resources
         Int threads = 1
         Int runRequestThreads =  ceil(threads / 2.0)
-        Int memoryGb = 200
+        Int memoryGb = 300
         Int diskSize = 20
         String qos = "compbio"
         String partition = "cpu"
@@ -1129,7 +1131,7 @@ task Merge {
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
         docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:6fdb66796dc9c5a5ddd2b89f02c0b057002195d8a3868b1f9a25b734b626d3bf"
-        runtime_minutes: "300"
+        runtime_minutes: "3000"
         partition: "cpu"
         cpuPlatform : cpuPlatform
         qos: qos

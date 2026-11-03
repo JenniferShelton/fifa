@@ -37,7 +37,7 @@ workflow PredictionWkf {
         IndexedVcf vcf
         IndexedReference referenceFa
         File? optionalRnaFile
-        Array[File] models
+        File model
         Boolean mobsterFree = false
         # resources
         String qos = "compbio"
@@ -55,15 +55,6 @@ workflow PredictionWkf {
     String pairId = sub(basename(vcf.vcf, ".gz"), "\\..*$", "")
     String tumorId = sub(pairId, "^.*--", "")
     String normalId = sub(pairId, "--.*$", "")
-    call fifa.Merge {
-        input:
-            pickles = models,
-            mergedModelId = pairId,
-            modelPath = "~{pairId}.merged.pkl",
-            qos = qos,
-            partition = partition,
-            cpuPlatform = cpuPlatform
-    }
     String prefix = "~{pairId}.fifa."
     String additionalSuffix = ".vcf"
     scatter (index in range(length(suffixes))) {
@@ -104,7 +95,7 @@ workflow PredictionWkf {
                     vcf = CompressIndexVcf.vcfCompressedIndexed,
                     extractedFeatures = extractedFeatures,
                     fifaCsvPath = "~{pairId}.fifa.csv",
-                    model = Merge.model,
+                    model = model,
                     optionalRnaFile = optionalRnaFile
             }
         }
@@ -116,7 +107,7 @@ workflow PredictionWkf {
                     vcf = CompressIndexVcf.vcfCompressedIndexed,
                     extractedFeatures = extractedFeatures,
                     fifaCsvPath = "~{pairId}.fifa.csv",
-                    model = Merge.model
+                    model = model
             }
         }
         File fifaVcfRun = select_first([PredictionWithRna.fifaVcf, Prediction.fifaVcf])
