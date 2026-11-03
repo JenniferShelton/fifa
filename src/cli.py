@@ -68,12 +68,23 @@ if __name__ == '__main__':
                                 help='Boolean: Whether to conduct hyperparameter grid-search when training new EBM model')
     
     ## Merge multiple EBM models together
-    merge_parser = subparsers.add_parser('merge', help='Merge together multiple EBM models and test performance on HCC1395 chr1 variants')
+    merge_parser = subparsers.add_parser(
+        'merge', help='Merge together multiple EBM models'
+    )
     merge_parser.add_argument('-o', '--output_path', default=None, 
                                 help='Path to save merged FIFA model. If not provided, the merged model is not saved.', required=False)
     merge_parser.add_argument('-m', '--input_models', nargs='+', 
                                 help='Path file(s) of EBM models to be merged. '
                                 'If intending to use original FIFA models, please specify: NYGC1, NYGC2, HTMCP, or BLGSP', required=True)
+    merge_parser.add_argument(
+        '--evaluation-dir',
+        default=None,
+        help=(
+            'Optionally evaluate on HCC1395 chr1 benchmark data in this directory. '
+            'Requires FFG*_extracted_features.csv, real_labels.csv, '
+            '1395_tumor_ffpe_wgs_extracted_features.csv, and labels.txt.'
+        ),
+    )
     
     ## Make predictions on new samples
     predict_parser = subparsers.add_parser('predict', help='Create predictions on labeled or unlabeled data')
@@ -137,7 +148,7 @@ if __name__ == '__main__':
         os._exit(0)
     elif args.subcommand == 'merge':
         logger.info('Merging multiple EBM models')
-        merge_ebms(args.input_models, args.output_path)
+        merge_ebms(args.input_models, args.output_path, args.evaluation_dir)
         pass
     else:
         logger.error('Please choose proper function.')
