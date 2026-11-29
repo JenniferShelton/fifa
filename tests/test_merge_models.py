@@ -4,7 +4,7 @@ import runpy
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import List, Optional
+from typing import List
 from unittest.mock import Mock
 
 import pandas as pd
@@ -12,12 +12,6 @@ import pytest
 from interpret.glassbox import ExplainableBoostingClassifier
 
 SRC = Path(__file__).resolve().parents[1] / "src"
-BENCHMARK_FILES = (
-    "FFG1_extracted_features.csv",
-    "real_labels.csv",
-    "1395_tumor_ffpe_wgs_extracted_features.csv",
-    "labels.txt",
-)
 
 
 def load_module(name: str) -> ModuleType:
@@ -68,6 +62,7 @@ def model_paths(tmp_path: Path) -> List[str]:
 
 @pytest.mark.parametrize("model_count", [1, 2])
 @pytest.mark.parametrize("save", [False, True])
+@pytest.mark.parametrize("benchmark_present", [False, True])
 def test_merge_needs_no_benchmark_data(
     merger: ModuleType,
     model_paths: List[str],
@@ -75,10 +70,18 @@ def test_merge_needs_no_benchmark_data(
     monkeypatch: pytest.MonkeyPatch,
     model_count: int,
     save: bool,
+    benchmark_present: bool,
 ) -> None:
-    monkeypatch.chdir(tmp_path)
+    execution_dir = tmp_path / "execution"
+    execution_dir.mkdir()
+    monkeypatch.chdir(execution_dir)
+    if benchmark_present:
+        directory = tmp_path / "data"
+        directory.mkdir()
+        for filename in ("FFG1_extracted_features.csv", "real_labels.csv"):
+            (directory / filename).write_text("invalid benchmark data\n")
     read_csv = Mock(side_effect=AssertionError("Unexpected benchmark read"))
-    monkeypatch.setattr(merger.pd, "read_csv", read_csv)
+    monkeypatch.setattr(pd, "read_csv", read_csv)
     output = tmp_path / "merged.pkl"
 
     merger.merge_ebms(model_paths[:model_count], str(output) if save else None)
@@ -91,23 +94,6 @@ def test_merge_needs_no_benchmark_data(
         assert list(model.feature_names_in_) == ["a", "b"]
         predictions = model.predict(pd.DataFrame({"a": [0, 11], "b": [0, 2]}))
         assert predictions.tolist() == [0, 1]
-
-
-@pytest.mark.parametrize("missing_file", BENCHMARK_FILES)
-def test_explicit_evaluation_reports_missing_inputs(
-    merger: ModuleType,
-    model_paths: List[str],
-    tmp_path: Path,
-    missing_file: str,
-) -> None:
-    directory = tmp_path / "benchmark"
-    directory.mkdir()
-    for filename in BENCHMARK_FILES:
-        if filename != missing_file:
-            (directory / filename).touch()
-
-    with pytest.raises(FileNotFoundError, match="HCC1395|Benchmark file"):
-        merger.merge_ebms(model_paths, evaluation_dir=str(directory))
 
 
 def prepare_cli(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -139,22 +125,22 @@ def test_cli_merge_saves_without_benchmark_data(
     runpy.run_path(str(SRC / "cli.py"), run_name="__main__")
 
     assert output.is_file()
+    with output.open("rb") as handle:
+        model = pickle.load(handle)
+    predictions = model.predict(pd.DataFrame({"a": [0, 11], "b": [0, 2]}))
+    assert predictions.tolist() == [0, 1]
 
 
-@pytest.mark.parametrize("evaluation_dir", [None, "/benchmark"])
-def test_cli_forwards_evaluation_directory(
+def test_cli_forwards_merge_arguments(
     merger: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
-    evaluation_dir: Optional[str],
 ) -> None:
     prepare_cli(monkeypatch)
     merge = Mock()
     monkeypatch.setattr(merger, "merge_ebms", merge)
     arguments = ["cli.py", "merge", "-m", "model.pkl", "-o", "merged.pkl"]
-    if evaluation_dir is not None:
-        arguments += ["--evaluation-dir", evaluation_dir]
     monkeypatch.setattr(sys, "argv", arguments)
 
     runpy.run_path(str(SRC / "cli.py"), run_name="__main__")
 
-    merge.assert_called_once_with(["model.pkl"], "merged.pkl", evaluation_dir)
+    merge.assert_called_once_with(["model.pkl"], "merged.pkl")

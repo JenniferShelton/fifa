@@ -348,6 +348,94 @@ def plot_cumulative_vaf(sampleId, features_table,
     ax.legend(title="new_truth")
     return figure
 
+
+def plot_cumulative_prediction_classes(
+    sample_id: object,
+    features: pd.DataFrame,
+    predictions: Optional[pd.DataFrame],
+    dict_file: Union[str, Path],
+    ax: Axes,
+) -> None:
+    """Plot TP, FP, TN, and FN variants by cumulative position and VAF."""
+    ax.set_xlabel("Cumulative genomic position")
+    ax.set_ylabel("VAF")
+    ax.set_title(str(sample_id))
+    if predictions is None:
+        return
+
+    feature_rows = features[["Sample", "Variant", "tumor_VAF"]].copy()
+    feature_rows["Variant"] = (
+        feature_rows["Variant"].astype("string")
+        .str.replace("_", ":", regex=False)
+        .str.replace(">", ":", regex=False)
+    )
+    prediction_rows = predictions.loc[
+        predictions["Sample"].eq(sample_id),
+        ["Sample", "Variant", "Predicted", "Label"],
+    ].copy()
+    prediction_rows["Variant"] = (
+        prediction_rows["Variant"].astype("string")
+        .str.replace(r"^([^:]+:\d+)_([^>]+)>(.+)$", r"\1:\2:\3", regex=True)
+        .str.replace("_", ":", regex=False)
+        .str.replace(">", ":", regex=False)
+    )
+    for column in ("Predicted", "Label"):
+        prediction_rows[column] = pd.to_numeric(
+            prediction_rows[column], errors="coerce"
+        )
+    prediction_rows = prediction_rows.loc[
+        prediction_rows["Predicted"].isin([0, 1])
+        & prediction_rows["Label"].isin([0, 1])
+    ]
+    plotted = feature_rows.merge(
+        prediction_rows, on=["Sample", "Variant"], how="inner"
+    )
+    if plotted.empty:
+        return
+
+    class_masks = {
+        "TP": plotted["Predicted"].eq(1) & plotted["Label"].eq(1),
+        "FP": plotted["Predicted"].eq(1) & plotted["Label"].eq(0),
+        "TN": plotted["Predicted"].eq(0) & plotted["Label"].eq(0),
+        "FN": plotted["Predicted"].eq(0) & plotted["Label"].eq(1),
+    }
+    plotted["prediction_class"] = ""
+    for class_name, mask in class_masks.items():
+        plotted.loc[mask, "prediction_class"] = class_name
+    variant_parts = plotted["Variant"].str.extract(
+        r"^(?P<chrom>[^:]+):(?P<pos>\d+):"
+    )
+    plotted["chrom"] = variant_parts["chrom"]
+    plotted["pos"] = pd.to_numeric(variant_parts["pos"], errors="coerce")
+    plotted = plotted.loc[
+        plotted["chrom"].notna() & plotted["pos"].notna()
+    ].copy()
+    if plotted.empty:
+        return
+    plotted = add_cumulative_position(plotted, dict_file)
+
+    colors = {
+        "TP": "#2ca02c",
+        "FP": "#d62728",
+        "TN": "#1f77b4",
+        "FN": "#9467bd",
+    }
+    for zorder, class_name in enumerate(("TP", "FP", "TN", "FN"), start=1):
+        class_rows = plotted.loc[plotted["prediction_class"].eq(class_name)]
+        if class_rows.empty:
+            continue
+        ax.scatter(
+            class_rows["cumulative_position"],
+            class_rows["tumor_VAF"],
+            color=colors[class_name],
+            alpha=0.8,
+            s=10,
+            label=class_name,
+            zorder=zorder,
+        )
+    ax.legend(title="Prediction")
+
+
 def plot_comparison_grid(
         sampleIds: Sequence[object],
         ncols: int,
@@ -356,11 +444,13 @@ def plot_comparison_grid(
         dict_file: Optional[Union[str, Path]] = None,
         plot_filename: Optional[Union[str, Path]] = None,
         print_plots: bool = False,
+        rows_per_page: int = 10,
+        predictions: Optional[pd.DataFrame] = None,
     ) -> Tuple[List[Figure], pd.DataFrame]:
-    """Plot comparison panels in pages of 10 rows by ``ncols`` columns.
+    """Plot comparison panels in pages of ``rows_per_page`` by ``ncols``.
 
     ``sampleIds`` contains consecutive FF and FFPE sample pairs. Each pair
-    produces six panels. If ``print_plots`` is true, figures are saved using
+    produces seven panels. If ``print_plots`` is true, figures are saved using
     ``plot_filename``; multiple figures receive numbered filenames.
     """
     sampleIds = list(sampleIds)
@@ -395,7 +485,13 @@ def plot_comparison_grid(
     if dict_file is None:
         raise ValueError("dict_file is required to plot cumulative genomic positions")
 
-    nrows = 10
+    if (
+        not isinstance(rows_per_page, int)
+        or isinstance(rows_per_page, bool)
+        or rows_per_page < 1
+    ):
+        raise ValueError("rows_per_page must be a positive integer")
+    nrows = rows_per_page
     comparison_groups = [
         (index // 2, tuple(sampleIds[index:index + 2]))
         for index in range(0, len(sampleIds), 2)
@@ -406,11 +502,11 @@ def plot_comparison_grid(
         if group[1] in dataframe["Sample"].values
     ]
     panels_per_figure = nrows * ncols
-    if ncols < 5:
-        raise ValueError("ncols must be at least 5 for the cumulative VAF panel")
-    groups_per_figure = panels_per_figure // 6
+    if ncols < 7:
+        raise ValueError("ncols must be at least 7 for all comparison panels")
+    groups_per_figure = panels_per_figure // 7
     if valid_groups and groups_per_figure == 0:
-        raise ValueError("ncols must allow five panels per comparison")
+        raise ValueError("ncols must allow seven panels per comparison")
     group_chunks = [
         valid_groups[index:index + groups_per_figure]
         for index in range(0, len(valid_groups), groups_per_figure)
@@ -506,6 +602,14 @@ def plot_comparison_grid(
                 ffpeSampleId,
                 ffpe_features,
                 artifact_forward=artifact_forward,
+                ax=axes[panel_index],
+            )
+            panel_index += 1
+            plot_cumulative_prediction_classes(
+                ffpeSampleId,
+                ffpe_features,
+                predictions,
+                dict_file,
                 ax=axes[panel_index],
             )
             panel_index += 1
