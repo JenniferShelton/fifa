@@ -30,7 +30,7 @@ task SplitStatusVcf {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:d96c11b1221f4fb8a126f3bd6acda8023629c77ff6b7b1725ec9da397098bcd9"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
         memory: memoryGb + "GB"
         mem: memoryGb + "G"
         disks: "local-disk " + (5 * ceil(size(vcf, "GB")) + 10) + " HDD"
@@ -229,7 +229,7 @@ task CompareStatusProfiles {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:d96c11b1221f4fb8a126f3bd6acda8023629c77ff6b7b1725ec9da397098bcd9"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
         memory: memoryGb + "GB"
         mem: memoryGb + "G"
         runtime_minutes: "600"
@@ -261,7 +261,7 @@ task MergeStatusReports {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:d96c11b1221f4fb8a126f3bd6acda8023629c77ff6b7b1725ec9da397098bcd9"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
         mem: memoryGb + "G"
         memory: memoryGb + "GB"
         runtime_minutes: "600"
