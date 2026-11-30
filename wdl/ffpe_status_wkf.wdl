@@ -30,6 +30,7 @@ workflow FfpeStatus {
                     call tasks.DeconstructStatusProfile {
                         input:
                             vcf = group.left,
+                            tumorId = "~{tumor_id}.~{comparison}",
                             cosmic_signatures = cosmic_signatures,
                             genome_build = genome_build
                     }

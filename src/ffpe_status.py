@@ -19,9 +19,9 @@ LOGGER = logging.getLogger(__name__)
 REPORT_COLUMNS = (
     "sample_id",
     "cosine_similarity",
-    "sbs2_cosine_contribution",
-    "sbs13_cosine_contribution",
-    "sbs2_sbs13_cosine_similarity",
+    "SBS37_cosine_contribution",
+    "SBS39_cosine_contribution",
+    "SBS37_SBS39_cosine_similarity",
     "status",
 )
 
@@ -173,7 +173,7 @@ def write_report(
     signatures = sorted(first.keys() | second.keys())
     terms = cosine_terms(first, second, signatures)
     similarity = sum_cosine(terms)
-    apobec_similarity = sum_cosine(cosine_terms(first, second, ("SBS2", "SBS13")))
+    artifact_similarity = sum_cosine(cosine_terms(first, second, ("SBS37", "SBS39")))
     if similarity is None:
         status = "undetermined"
     elif comparison == "pre_fifa":
@@ -188,9 +188,9 @@ def write_report(
             [
                 tumor_id,
                 similarity,
-                terms.get("SBS2"),
-                terms.get("SBS13"),
-                apobec_similarity,
+                terms.get("SBS37"),
+                terms.get("SBS39"),
+                artifact_similarity,
                 status,
             ]
         )
