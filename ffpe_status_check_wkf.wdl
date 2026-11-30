@@ -11,7 +11,6 @@ workflow FfpeStatusCheck {
         Float similarity_threshold
         File cosmic_signatures
         String genome_build
-        String fifa_docker
         Boolean use_musical = false
     }
 
@@ -21,7 +20,6 @@ workflow FfpeStatusCheck {
         similarity_threshold: "Cutoff in [0,1]. A pre-FIFA score below it is called FFPE-like."
         cosmic_signatures: "Genome-matched deconstructSigs COSMIC .rda, or a MuSiCal SBS96 reference table when use_musical is true."
         genome_build: "Genome build expected by the selected signature tool, e.g. GRCh38."
-        fifa_docker: "FIFA image containing /opt/fifa/src/ffpe_status.py."
         use_musical: "Use MuSiCal SBS96 refitting. Defaults to deconstructSigs."
         pre_fifa_csv: "Cohort report comparing VAF below 0.40 with VAF at least 0.40."
         post_fifa_csv: "Cohort report comparing FIFA Artifact with Real for samples with an annotated VCF. Omitted when none are supplied."
@@ -44,7 +42,6 @@ workflow FfpeStatusCheck {
                 similarity_threshold = similarity_threshold,
                 cosmic_signatures = cosmic_signatures,
                 genome_build = genome_build,
-                fifa_docker = fifa_docker,
                 use_musical = use_musical
         }
     }
@@ -52,8 +49,7 @@ workflow FfpeStatusCheck {
     call tasks.MergeStatusReports as MergePreFifa {
         input:
             reports = FfpeStatus.pre_fifa_csv,
-            comparison = "pre_fifa",
-            fifa_docker = fifa_docker
+            comparison = "pre_fifa"
     }
 
     Array[File] post_reports = select_all(FfpeStatus.post_fifa_csv)
@@ -61,8 +57,7 @@ workflow FfpeStatusCheck {
         call tasks.MergeStatusReports as MergePostFifa {
             input:
                 reports = post_reports,
-                comparison = "post_fifa",
-                fifa_docker = fifa_docker
+                comparison = "post_fifa"
         }
     }
 

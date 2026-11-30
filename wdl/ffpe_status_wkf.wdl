@@ -10,7 +10,6 @@ workflow FfpeStatus {
         Float similarity_threshold
         File cosmic_signatures
         String genome_build
-        String fifa_docker
         Boolean use_musical = false
     }
 
@@ -21,7 +20,6 @@ workflow FfpeStatus {
                     vcf = if comparison == "pre_fifa" then vcf else select_first([fifa_filtered_vcf]),
                     tumor_id = tumor_id,
                     comparison = comparison,
-                    fifa_docker = fifa_docker,
                     use_musical = use_musical
             }
 
@@ -53,8 +51,7 @@ workflow FfpeStatus {
                     comparison = comparison,
                     similarity_threshold = similarity_threshold,
                     first = profile[0],
-                    second = profile[1],
-                    fifa_docker = fifa_docker
+                    second = profile[1]
             }
         }
     }

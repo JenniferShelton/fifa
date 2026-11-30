@@ -5,7 +5,6 @@ task SplitStatusVcf {
         File vcf
         String tumor_id
         String comparison
-        String fifa_docker
         Boolean use_musical
         Int memoryGb = 2
         String qos = "compbio"
@@ -130,7 +129,6 @@ task CompareStatusProfiles {
         Float similarity_threshold
         File? first
         File? second
-        String fifa_docker
         Int memoryGb = 1
         String qos = "compbio"
         String partition = "preemption"
@@ -169,7 +167,6 @@ task MergeStatusReports {
     input {
         Array[File] reports
         String comparison
-        String fifa_docker
         Int memoryGb = 1
         String qos = "compbio"
         String partition = "preemption"
