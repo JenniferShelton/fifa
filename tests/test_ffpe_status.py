@@ -48,8 +48,8 @@ def test_split_uses_tumor_vaf_and_traverses_unindexed_bgzip(tmp_path: Path) -> N
         tmp_path / "input.vcf",
         [
             "chr1\t10\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0.9:20\t0:10",
-            "chr1\t11\t.\tC\tG\t.\tPASS\t.\tAF:DP\t0.9:20\t0.299:10",
-            "chr1\t12\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.30:10",
+            "chr1\t11\t.\tC\tG\t.\tPASS\t.\tAF:DP\t0.9:20\t0.399:10",
+            "chr1\t12\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.40:10",
             "chr1\t13\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.9:10",
             "chr1\t14\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t.:10",
             "chr1\t15\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.9:.",
@@ -146,6 +146,56 @@ def test_report_calculates_group_fractions_and_comparison_cosine(
     assert row["status"] == expected_status
 
 
+@pytest.mark.parametrize(
+    "background, expected_status",
+    [(79, "ffpe_like"), (84, "non_ffpe_like"), (85, "non_ffpe_like")],
+)
+def test_pre_fifa_status_uses_summed_low_vaf_artifact_fraction(
+    tmp_path: Path, background: int, expected_status: str
+) -> None:
+    low, high = tmp_path / "low.txt", tmp_path / "high.txt"
+    low.write_text(
+        f"Sample\tSBS1\tSBS37\tSBS39\tSBS46\nlow\t{background}\t4\t7\t10\n",
+        encoding="ascii",
+    )
+    high.write_text("Sample\tSBS46\nhigh\t1\n", encoding="ascii")
+    output = tmp_path / "report.csv"
+
+    ffpe_status.write_report(output, "A", "pre_fifa", 0.0, low, high)
+    row = read_report(output)[0]
+    assert 0 < float(row["cosine_similarity"]) < 0.8
+    assert row["second_artifact_signature_fraction"] == "1.0"
+    assert row["status"] == expected_status
+
+
+@pytest.mark.parametrize(
+    "shared, other, expected_similarity, expected_status",
+    [
+        (3, 4, 0.6, "ffpe_like"),
+        (4, 3, 0.8, "non_ffpe_like"),
+        (1, 0, 1.0, "non_ffpe_like"),
+    ],
+)
+def test_pre_fifa_status_requires_cosine_strictly_below_cutoff(
+    tmp_path: Path,
+    shared: int,
+    other: int,
+    expected_similarity: float,
+    expected_status: str,
+) -> None:
+    low, high = tmp_path / "low.txt", tmp_path / "high.txt"
+    low.write_text("Sample\tSBS37\nlow\t1\n", encoding="ascii")
+    high.write_text(
+        f"Sample\tSBS37\tSBS39\nhigh\t{shared}\t{other}\n", encoding="ascii"
+    )
+    output = tmp_path / "report.csv"
+
+    ffpe_status.write_report(output, "A", "pre_fifa", 1.0, low, high)
+    row = read_report(output)[0]
+    assert float(row["cosine_similarity"]) == pytest.approx(expected_similarity)
+    assert row["status"] == expected_status
+
+
 def test_pre_fifa_cosine_undefined_when_only_excluded_signatures_have_weight(
     tmp_path: Path,
 ) -> None:
@@ -157,7 +207,7 @@ def test_pre_fifa_cosine_undefined_when_only_excluded_signatures_have_weight(
     ffpe_status.write_report(output, "A", "pre_fifa", 0.5, first, second)
     row = read_report(output)[0]
     assert row["cosine_similarity"] == ""
-    assert row["status"] == "undetermined"
+    assert row["status"] == "non_ffpe_like"
     assert row["first_artifact_signature_fraction"] == "0.0"
     assert row["second_artifact_signature_fraction"] == "1.0"
 

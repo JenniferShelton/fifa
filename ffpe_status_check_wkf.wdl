@@ -18,11 +18,11 @@ workflow FfpeStatusCheck {
     parameter_meta {
         tumor_ids: "Tumor sample names in the VCF headers, in the same order as vcfs."
         fifa_filtered_vcfs: "Optional aligned FIFA-annotated VCFs. Use null for samples without one."
-        similarity_threshold: "Cutoff in [0,1]. A pre-FIFA score below it is called FFPE-like."
+        similarity_threshold: "Cosine cutoff in [0,1] for the post-FIFA comparison."
         cosmic_signatures: "Genome-matched deconstructSigs COSMIC .rda, or a MuSiCal SBS96 reference table when use_musical is true."
         genome_build: "Genome build expected by the selected signature tool, e.g. GRCh38."
         use_musical: "Use MuSiCal SBS96 refitting. Defaults to deconstructSigs."
-        pre_fifa_csv: "Cohort report for VAF below 0.40 (first) and VAF at least 0.40 (second). Cosine similarity excludes SBS2 and SBS13."
+        pre_fifa_csv: "Report for VAF below 0.40 (first) and VAF at least 0.40 (second). The pre-FIFA status is FFPE-like when the first group's combined SBS37, SBS39, and SBS46 fraction exceeds 0.2 and the cosine excluding SBS2 and SBS13 is below 0.8."
         post_fifa_csv: "Cohort report for FIFA Artifact (first) and Real (second). Omitted when no annotated VCFs are supplied."
     }
 

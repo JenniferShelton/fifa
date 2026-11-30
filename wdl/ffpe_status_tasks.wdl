@@ -6,7 +6,7 @@ task SplitStatusVcf {
         String tumor_id
         String comparison
         Boolean use_musical
-        Int memoryGb = 2
+        Int memoryGb = 1
         String qos = "preemption"
         String partition = "preemption"
         String cpuPlatform = "Intel Cascade Lake"
@@ -48,7 +48,7 @@ task DeconstructStatusProfileRetryable {
         File cosmic_signatures
         String genome_build
         String tumorId
-        Int memoryGb = 8
+        Int memoryGb = 4
         String qos = "preemption"
         String partition = "preemption"
         String cpuPlatform = "Intel Cascade Lake"

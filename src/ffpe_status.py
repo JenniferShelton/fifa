@@ -17,6 +17,8 @@ FIFA_LABELS = ("FIFA_LABEL", "FIFA_Label")
 DNA_BASES = frozenset("ACGT")
 PRE_FIFA_EXCLUDED_SIGNATURES = frozenset(("SBS2", "SBS13"))
 ARTIFACT_SIGNATURES = ("SBS37", "SBS39", "SBS46")
+FFPE_ARTIFACT_FRACTION_CUTOFF = 0.2
+FFPE_COSINE_CUTOFF = 0.8
 LOGGER = logging.getLogger(__name__)
 REPORT_COLUMNS = (
     "sample_id",
@@ -189,10 +191,18 @@ def write_report(
         signatures -= PRE_FIFA_EXCLUDED_SIGNATURES
     similarity = sum_cosine(cosine_terms(first, second, sorted(signatures)))
     artifact_similarity = sum_cosine(cosine_terms(first, second, ("SBS37", "SBS39")))
-    if similarity is None:
+    first_artifact_fraction = artifact_signature_fraction(first)
+    second_artifact_fraction = artifact_signature_fraction(second)
+    if comparison == "pre_fifa":
+        ffpe_like = (
+            first_artifact_fraction is not None
+            and first_artifact_fraction > FFPE_ARTIFACT_FRACTION_CUTOFF
+            and similarity is not None
+            and similarity < FFPE_COSINE_CUTOFF
+        )
+        status = "ffpe_like" if ffpe_like else "non_ffpe_like"
+    elif similarity is None:
         status = "undetermined"
-    elif comparison == "pre_fifa":
-        status = "ffpe_like" if similarity < threshold else "non_ffpe_like"
     else:
         status = "profiles_distinct" if similarity < threshold else "profiles_similar"
 
@@ -203,8 +213,8 @@ def write_report(
             [
                 tumor_id,
                 similarity,
-                artifact_signature_fraction(first),
-                artifact_signature_fraction(second),
+                first_artifact_fraction,
+                second_artifact_fraction,
                 artifact_similarity,
                 status,
             ]
@@ -265,7 +275,12 @@ def main() -> None:
     compare.add_argument(
         "--comparison", choices=("pre_fifa", "post_fifa"), required=True
     )
-    compare.add_argument("--threshold", type=float, required=True)
+    compare.add_argument(
+        "--threshold",
+        type=float,
+        required=True,
+        help="Cosine cutoff for the post-FIFA comparison",
+    )
     compare.add_argument("--first", type=Path)
     compare.add_argument("--second", type=Path)
     compare.add_argument("--output", type=Path, required=True)
