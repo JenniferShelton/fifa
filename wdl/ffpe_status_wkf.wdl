@@ -7,6 +7,7 @@ workflow FfpeStatus {
         File vcf
         String tumor_id
         File? fifa_filtered_vcf
+        File? musical_analysis_script = "fake.py"
         Float similarity_threshold
         File cosmic_signatures
         String genome_build
@@ -25,13 +26,23 @@ workflow FfpeStatus {
 
             scatter (group in zip(SplitStatusVcf.groups, SplitStatusVcf.sbs_counts)) {
                 if (group.right > 0 && !use_musical) {
-                    call tasks.DeconstructStatusProfile {
+                    call tasks.DeconstructStatusProfileRetryable {
                         input:
                             vcf = group.left,
                             tumorId = "~{tumor_id}.~{comparison}",
                             cosmic_signatures = cosmic_signatures,
                             genome_build = genome_build
                     }
+                    if (!defined(DeconstructStatusProfileRetryable.notOutOfMem)) {
+                        call tasks.DeconstructStatusProfile {
+                            input:
+                                vcf = group.left,
+                                tumorId = "~{tumor_id}.~{comparison}",
+                                cosmic_signatures = cosmic_signatures,
+                                genome_build = genome_build
+                        }
+                    }
+                    File runProfile = select_first([DeconstructStatusProfile.profile, DeconstructStatusProfileRetryable.profile])
                 }
                 if (group.right > 0 && use_musical) {
                     call tasks.MusicalStatusProfile {
@@ -39,10 +50,10 @@ workflow FfpeStatus {
                             vcf = group.left,
                             cosmic_signatures = cosmic_signatures,
                             genome_build = genome_build,
-                            analysis_script = select_first([SplitStatusVcf.analysis_script])
+                            analysis_script = select_first([musical_analysis_script])
                     }
                 }
-                File? profile = if use_musical then MusicalStatusProfile.profile else DeconstructStatusProfile.profile
+                File? profile = if use_musical then MusicalStatusProfile.profile else runProfile
             }
 
             call tasks.CompareStatusProfiles {

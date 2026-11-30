@@ -7,7 +7,7 @@ task SplitStatusVcf {
         String comparison
         Boolean use_musical
         Int memoryGb = 2
-        String qos = "compbio"
+        String qos = "preemption"
         String partition = "preemption"
         String cpuPlatform = "Intel Cascade Lake"
     }
@@ -30,11 +30,82 @@ task SplitStatusVcf {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:fa6155db4c5c188125a7b617857692584460457567ccc92462cf4885988d1948"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:d96c11b1221f4fb8a126f3bd6acda8023629c77ff6b7b1725ec9da397098bcd9"
         memory: memoryGb + "GB"
         mem: memoryGb + "G"
         disks: "local-disk " + (5 * ceil(size(vcf, "GB")) + 10) + " HDD"
         runtime_minutes: "600"
+        cpuPlatform : cpuPlatform
+        partition: partition
+        qos: qos
+    }
+}
+
+task DeconstructStatusProfileRetryable {
+    input {
+        File vcf
+        File cosmic_signatures
+        String genome_build
+        String tumorId
+        Int memoryGb = 8
+        String qos = "preemption"
+        String partition = "preemption"
+        String cpuPlatform = "Intel Cascade Lake"
+        String outOfPreemptionsPath = "outOfPreemptions.log"
+        String notOutOfMemPath = "not_oom.log"
+        Int maxRestarts = 5
+    }
+
+    # Uses the tool and high-confidence setting from somatic_dna_wdl's Deconstructsig.
+    String prefix = "profile.~{tumorId}.cosmic.v3.2.deconstructSigs.signatures.highconfidence"
+
+    command <<<
+        if [ -z "$SLURM_RESTART_COUNT" ]; then
+            SLURM_RESTART_COUNT=0
+        fi
+        echo "SLURM_RESTART_COUNT: $SLURM_RESTART_COUNT"
+        MAX_RESTARTS=~{maxRestarts}
+        if [ "$SLURM_RESTART_COUNT" -gt "$MAX_RESTARTS" ]; then
+            echo "Job has been preempted more than $MAX_RESTARTS times. Exiting."
+            echo $MAX_RESTARTS > ~{outOfPreemptionsPath}
+            exit 255
+        fi
+
+        rm \
+        --force \
+        ~{prefix}*
+
+        set -euo pipefail
+        Rscript /run_deconstructSigs.R \
+        --highconf TRUE --file "~{vcf}" \
+        --ref "~{genome_build}" \
+        --cosmic "~{cosmic_signatures}" \
+        --output "~{prefix}" \
+        --samplename "~{tumorId}"
+        # executes if the prior task succeeded
+        returnCode=$?
+        if [[ $returnCode -eq 0 ]]; then
+            echo "Not OOM" > ~{notOutOfMemPath}
+        fi
+    >>>
+
+    output {
+        File? profile = "~{prefix}.txt"
+        File? counts = "~{prefix}.counts.txt"
+        File? sigInput = "~{prefix}.input.txt"
+        File? reconstructed = "~{prefix}.reconstructed.txt"
+        File? diff = "~{prefix}.diff.txt"
+        File? notOutOfMem = "~{notOutOfMemPath}"
+        File? outOfPreemptions = "~{outOfPreemptionsPath}"
+    }
+
+    runtime {
+        docker : "gcr.io/nygc-public/deconstructsigs@sha256:009ddb6ed3ec2a0290a88b1e7027dd3caac1a2f5f3df3e8f68f410481d9323a3"
+        memory: memoryGb + "GB"
+        mem: memoryGb + "G"
+        disks: "local-disk " + (2 * ceil(size(vcf, "GB")) + 10) + " HDD"
+        runtime_minutes: "60"
+        continueOnReturnCode : [0, 79, 137, 255]
         cpuPlatform : cpuPlatform
         partition: partition
         qos: qos
@@ -47,8 +118,8 @@ task DeconstructStatusProfile {
         File cosmic_signatures
         String genome_build
         String tumorId
-        Int memoryGb = 8
-        String qos = "compbio"
+        Int memoryGb = 48
+        String qos = "preemption"
         String partition = "preemption"
         String cpuPlatform = "Intel Cascade Lake"
     }
@@ -57,6 +128,7 @@ task DeconstructStatusProfile {
     String prefix = "profile.~{tumorId}.cosmic.v3.2.deconstructSigs.signatures.highconfidence"
 
     command <<<
+    
         set -euo pipefail
         Rscript /run_deconstructSigs.R \
         --highconf TRUE --file "~{vcf}" \
@@ -68,14 +140,18 @@ task DeconstructStatusProfile {
 
     output {
         File profile = "~{prefix}.txt"
+        File counts = "~{prefix}.counts.txt"
+        File sigInput = "~{prefix}.input.txt"
+        File reconstructed = "~{prefix}.reconstructed.txt"
+        File diff = "~{prefix}.diff.txt"
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:fa6155db4c5c188125a7b617857692584460457567ccc92462cf4885988d1948"
+        docker : "gcr.io/nygc-public/deconstructsigs@sha256:009ddb6ed3ec2a0290a88b1e7027dd3caac1a2f5f3df3e8f68f410481d9323a3"
         memory: memoryGb + "GB"
         mem: memoryGb + "G"
         disks: "local-disk " + (2 * ceil(size(vcf, "GB")) + 10) + " HDD"
-        runtime_minutes: "60"
+        runtime_minutes: "120"
         cpuPlatform : cpuPlatform
         partition: partition
         qos: qos
@@ -130,7 +206,7 @@ task CompareStatusProfiles {
         File? first
         File? second
         Int memoryGb = 1
-        String qos = "compbio"
+        String qos = "preemption"
         String partition = "preemption"
         String cpuPlatform = "Intel Cascade Lake"
     }
@@ -153,7 +229,7 @@ task CompareStatusProfiles {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:fa6155db4c5c188125a7b617857692584460457567ccc92462cf4885988d1948"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:d96c11b1221f4fb8a126f3bd6acda8023629c77ff6b7b1725ec9da397098bcd9"
         memory: memoryGb + "GB"
         mem: memoryGb + "G"
         runtime_minutes: "600"
@@ -168,7 +244,7 @@ task MergeStatusReports {
         Array[File] reports
         String comparison
         Int memoryGb = 1
-        String qos = "compbio"
+        String qos = "preemption"
         String partition = "preemption"
         String cpuPlatform = "Intel Cascade Lake"
     }
@@ -185,7 +261,7 @@ task MergeStatusReports {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:fa6155db4c5c188125a7b617857692584460457567ccc92462cf4885988d1948"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:d96c11b1221f4fb8a126f3bd6acda8023629c77ff6b7b1725ec9da397098bcd9"
         mem: memoryGb + "G"
         memory: memoryGb + "GB"
         runtime_minutes: "600"

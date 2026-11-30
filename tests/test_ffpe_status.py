@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+from math import sqrt
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -47,8 +48,8 @@ def test_split_uses_tumor_vaf_and_traverses_unindexed_bgzip(tmp_path: Path) -> N
         tmp_path / "input.vcf",
         [
             "chr1\t10\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0.9:20\t0:10",
-            "chr1\t11\t.\tC\tG\t.\tPASS\t.\tAF:DP\t0.9:20\t0.399:10",
-            "chr1\t12\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.4:10",
+            "chr1\t11\t.\tC\tG\t.\tPASS\t.\tAF:DP\t0.9:20\t0.299:10",
+            "chr1\t12\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.30:10",
             "chr1\t13\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.9:10",
             "chr1\t14\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t.:10",
             "chr1\t15\t.\tC\tT\t.\tPASS\t.\tAF:DP\t0:20\t0.9:.",
@@ -114,20 +115,51 @@ def test_split_rejects_invalid_fifa_labels(tmp_path: Path) -> None:
         ffpe_status.split_vcf(vcf, "TUMOR", "post_fifa", artifact, real)
 
 
-def test_report_aligns_signatures_and_computes_apobec_cosine(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "comparison, expected_similarity, expected_status",
+    [
+        ("pre_fifa", 36 / (sqrt(50) * 13), "ffpe_like"),
+        ("post_fifa", 324 / sqrt(214 * 690), "profiles_similar"),
+    ],
+)
+def test_report_calculates_group_fractions_and_comparison_cosine(
+    tmp_path: Path, comparison: str, expected_similarity: float, expected_status: str
+) -> None:
     first, second = tmp_path / "first.txt", tmp_path / "second.txt"
-    first.write_text("Sample\tSBS2\tSBS13\tSBS1\nfirst\t3\t4\t0\n", encoding="ascii")
-    second.write_text('"SBS13"\t"SBS1"\t"SBS2"\n"second"\t0\t12\t5\n', encoding="ascii")
+    first.write_text(
+        "Sample\tSBS1\tSBS2\tSBS13\tSBS37\tSBS46\nfirst\t3\t8\t10\t4\t5\n",
+        encoding="ascii",
+    )
+    second.write_text(
+        '"SBS13"\t"SBS39"\t"SBS1"\t"SBS2"\n"second"\t20\t5\t12\t11\n',
+        encoding="ascii",
+    )
     output = tmp_path / "report.csv"
 
-    ffpe_status.write_report(output, "tumor,one", "pre_fifa", 0.5, first, second)
+    ffpe_status.write_report(output, "tumor,one", comparison, 0.5, first, second)
     row = read_report(output)[0]
     assert row["sample_id"] == "tumor,one"
-    assert float(row["cosine_similarity"]) == pytest.approx(3 / 13)
-    assert float(row["sbs2_cosine_contribution"]) == pytest.approx(3 / 13)
-    assert float(row["sbs13_cosine_contribution"]) == 0.0
-    assert float(row["sbs2_sbs13_cosine_similarity"]) == pytest.approx(0.6)
-    assert row["status"] == "ffpe_like"
+    assert float(row["cosine_similarity"]) == pytest.approx(expected_similarity)
+    assert float(row["first_artifact_signature_fraction"]) == pytest.approx(9 / 30)
+    assert float(row["second_artifact_signature_fraction"]) == pytest.approx(5 / 48)
+    assert row["SBS37_SBS39_cosine_similarity"] == "0.0"
+    assert row["status"] == expected_status
+
+
+def test_pre_fifa_cosine_undefined_when_only_excluded_signatures_have_weight(
+    tmp_path: Path,
+) -> None:
+    first, second = tmp_path / "first.txt", tmp_path / "second.txt"
+    first.write_text("Sample\tSBS2\tSBS13\nfirst\t3\t4\n", encoding="ascii")
+    second.write_text("Sample\tSBS46\nsecond\t1\n", encoding="ascii")
+    output = tmp_path / "report.csv"
+
+    ffpe_status.write_report(output, "A", "pre_fifa", 0.5, first, second)
+    row = read_report(output)[0]
+    assert row["cosine_similarity"] == ""
+    assert row["status"] == "undetermined"
+    assert row["first_artifact_signature_fraction"] == "0.0"
+    assert row["second_artifact_signature_fraction"] == "1.0"
 
 
 def test_reports_handle_zero_profiles_threshold_boundary_and_merge(
@@ -153,7 +185,17 @@ def test_reports_handle_zero_profiles_threshold_boundary_and_merge(
         "undetermined",
     ]
     assert [row["cosine_similarity"] for row in rows] == ["1.0", "", ""]
-    assert all(row["sbs2_sbs13_cosine_similarity"] == "" for row in rows)
+    assert [row["first_artifact_signature_fraction"] for row in rows] == [
+        "0.0",
+        "0.0",
+        "",
+    ]
+    assert [row["second_artifact_signature_fraction"] for row in rows] == [
+        "0.0",
+        "",
+        "0.0",
+    ]
+    assert all(row["SBS37_SBS39_cosine_similarity"] == "" for row in rows)
 
 
 @pytest.mark.parametrize("similarity_threshold", [-0.01, 1.01, float("nan")])
@@ -180,5 +222,5 @@ def test_post_fifa_status_uses_full_profile_cosine(
     ffpe_status.write_report(output, "A", "post_fifa", cutoff, artifact, real)
     row = read_report(output)[0]
     assert row["cosine_similarity"] == "0.0"
-    assert row["sbs2_sbs13_cosine_similarity"] == "0.0"
+    assert row["SBS37_SBS39_cosine_similarity"] == ""
     assert row["status"] == status

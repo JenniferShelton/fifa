@@ -5,6 +5,7 @@ import "wdl/ffpe_status_tasks.wdl" as tasks
 
 workflow FfpeStatusCheck {
     input {
+        String name
         Array[File]+ vcfs
         Array[String]+ tumor_ids
         Array[File?]? fifa_filtered_vcfs
@@ -21,8 +22,8 @@ workflow FfpeStatusCheck {
         cosmic_signatures: "Genome-matched deconstructSigs COSMIC .rda, or a MuSiCal SBS96 reference table when use_musical is true."
         genome_build: "Genome build expected by the selected signature tool, e.g. GRCh38."
         use_musical: "Use MuSiCal SBS96 refitting. Defaults to deconstructSigs."
-        pre_fifa_csv: "Cohort report comparing VAF below 0.40 with VAF at least 0.40."
-        post_fifa_csv: "Cohort report comparing FIFA Artifact with Real for samples with an annotated VCF. Omitted when none are supplied."
+        pre_fifa_csv: "Cohort report for VAF below 0.30 (first) and VAF at least 0.30 (second). Cosine similarity excludes SBS2 and SBS13."
+        post_fifa_csv: "Cohort report for FIFA Artifact (first) and Real (second). Omitted when no annotated VCFs are supplied."
     }
 
     Array[Pair[File, String]] samples = zip(vcfs, tumor_ids)
@@ -49,7 +50,7 @@ workflow FfpeStatusCheck {
     call tasks.MergeStatusReports as MergePreFifa {
         input:
             reports = FfpeStatus.pre_fifa_csv,
-            comparison = "pre_fifa"
+            comparison = "pre_fifa.~{name}"
     }
 
     Array[File] post_reports = select_all(FfpeStatus.post_fifa_csv)
@@ -57,7 +58,7 @@ workflow FfpeStatusCheck {
         call tasks.MergeStatusReports as MergePostFifa {
             input:
                 reports = post_reports,
-                comparison = "post_fifa"
+                comparison = "post_fifa.~{name}"
         }
     }
 

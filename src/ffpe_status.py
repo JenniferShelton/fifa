@@ -12,15 +12,17 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VAF_THRESHOLD = 0.4
+VAF_THRESHOLD = 0.3
 FIFA_LABELS = ("FIFA_LABEL", "FIFA_Label")
 DNA_BASES = frozenset("ACGT")
+PRE_FIFA_EXCLUDED_SIGNATURES = frozenset(("SBS2", "SBS13"))
+ARTIFACT_SIGNATURES = ("SBS37", "SBS39", "SBS46")
 LOGGER = logging.getLogger(__name__)
 REPORT_COLUMNS = (
     "sample_id",
     "cosine_similarity",
-    "SBS37_cosine_contribution",
-    "SBS39_cosine_contribution",
+    "first_artifact_signature_fraction",
+    "second_artifact_signature_fraction",
     "SBS37_SBS39_cosine_similarity",
     "status",
 )
@@ -157,6 +159,17 @@ def sum_cosine(terms: Dict[str, float]) -> Optional[float]:
     return 1.0 if math.isclose(similarity, 1.0, rel_tol=1e-15) else similarity
 
 
+def artifact_signature_fraction(profile: Dict[str, float]) -> Optional[float]:
+    """Return the share of total fitted SBS exposure assigned to artifact signatures."""
+    total = math.fsum(profile.values())
+    if not total:
+        return None
+    artifact_exposure = math.fsum(
+        profile.get(name, 0.0) for name in ARTIFACT_SIGNATURES
+    )
+    return artifact_exposure / total
+
+
 def write_report(
     output: Path,
     tumor_id: str,
@@ -165,14 +178,16 @@ def write_report(
     first_path: Optional[Path],
     second_path: Optional[Path],
 ) -> None:
+    """Report low/high VAF or Artifact/Real profiles in that order."""
     if not 0 <= threshold <= 1:
         raise ValueError("Cosine similarity threshold must be between 0 and 1")
 
     first = read_profile(first_path)
     second = read_profile(second_path)
-    signatures = sorted(first.keys() | second.keys())
-    terms = cosine_terms(first, second, signatures)
-    similarity = sum_cosine(terms)
+    signatures = first.keys() | second.keys()
+    if comparison == "pre_fifa":
+        signatures -= PRE_FIFA_EXCLUDED_SIGNATURES
+    similarity = sum_cosine(cosine_terms(first, second, sorted(signatures)))
     artifact_similarity = sum_cosine(cosine_terms(first, second, ("SBS37", "SBS39")))
     if similarity is None:
         status = "undetermined"
@@ -188,8 +203,8 @@ def write_report(
             [
                 tumor_id,
                 similarity,
-                terms.get("SBS37"),
-                terms.get("SBS39"),
+                artifact_signature_fraction(first),
+                artifact_signature_fraction(second),
                 artifact_similarity,
                 status,
             ]
