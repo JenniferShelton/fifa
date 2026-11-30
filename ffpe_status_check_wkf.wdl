@@ -22,7 +22,7 @@ workflow FfpeStatusCheck {
         cosmic_signatures: "Genome-matched deconstructSigs COSMIC .rda, or a MuSiCal SBS96 reference table when use_musical is true."
         genome_build: "Genome build expected by the selected signature tool, e.g. GRCh38."
         use_musical: "Use MuSiCal SBS96 refitting. Defaults to deconstructSigs."
-        pre_fifa_csv: "Cohort report for VAF below 0.30 (first) and VAF at least 0.30 (second). Cosine similarity excludes SBS2 and SBS13."
+        pre_fifa_csv: "Cohort report for VAF below 0.40 (first) and VAF at least 0.40 (second). Cosine similarity excludes SBS2 and SBS13."
         post_fifa_csv: "Cohort report for FIFA Artifact (first) and Real (second). Omitted when no annotated VCFs are supplied."
     }
 

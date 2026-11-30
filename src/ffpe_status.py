@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
-VAF_THRESHOLD = 0.3
+VAF_THRESHOLD = 0.4
 FIFA_LABELS = ("FIFA_LABEL", "FIFA_Label")
 DNA_BASES = frozenset("ACGT")
 PRE_FIFA_EXCLUDED_SIGNATURES = frozenset(("SBS2", "SBS13"))

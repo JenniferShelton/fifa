@@ -16,7 +16,8 @@ task SplitStatusVcf {
         set -euo pipefail
         python /opt/fifa/src/ffpe_status.py split \
             --vcf "~{vcf}" --tumor-id-file "~{write_json(tumor_id)}" \
-            --comparison "~{comparison}" --first first.vcf --second second.vcf \
+            --comparison "~{comparison}" \
+            --first first.vcf --second second.vcf \
             --counts sbs_counts.json
         if ~{true="true" false="false" use_musical}; then
             cp /opt/fifa/src/ffpe_status.py ffpe_status.py
