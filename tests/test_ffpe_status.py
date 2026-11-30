@@ -116,14 +116,18 @@ def test_split_rejects_invalid_fifa_labels(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "comparison, expected_similarity, expected_status",
+    "comparison, expected_similarity, expected_fraction, expected_status",
     [
-        ("pre_fifa", 36 / (sqrt(50) * 13), "ffpe_like"),
-        ("post_fifa", 324 / sqrt(214 * 690), "profiles_similar"),
+        ("pre_fifa", 36 / (sqrt(50) * 13), "0.3", "non_ffpe_like"),
+        ("post_fifa", 324 / sqrt(214 * 690), "", "profiles_similar"),
     ],
 )
 def test_report_calculates_group_fractions_and_comparison_cosine(
-    tmp_path: Path, comparison: str, expected_similarity: float, expected_status: str
+    tmp_path: Path,
+    comparison: str,
+    expected_similarity: float,
+    expected_fraction: str,
+    expected_status: str,
 ) -> None:
     first, second = tmp_path / "first.txt", tmp_path / "second.txt"
     first.write_text(
@@ -143,19 +147,20 @@ def test_report_calculates_group_fractions_and_comparison_cosine(
     assert float(row["first_artifact_signature_fraction"]) == pytest.approx(9 / 30)
     assert float(row["second_artifact_signature_fraction"]) == pytest.approx(5 / 48)
     assert row["SBS37_SBS39_cosine_similarity"] == "0.0"
+    assert row["ffpe_artifact_signature_fraction"] == expected_fraction
     assert row["status"] == expected_status
 
 
 @pytest.mark.parametrize(
     "background, expected_status",
-    [(79, "ffpe_like"), (84, "non_ffpe_like"), (85, "non_ffpe_like")],
+    [(69, "ffpe_like"), (70, "non_ffpe_like"), (71, "non_ffpe_like")],
 )
 def test_pre_fifa_status_uses_summed_low_vaf_artifact_fraction(
     tmp_path: Path, background: int, expected_status: str
 ) -> None:
     low, high = tmp_path / "low.txt", tmp_path / "high.txt"
     low.write_text(
-        f"Sample\tSBS1\tSBS37\tSBS39\tSBS46\nlow\t{background}\t4\t7\t10\n",
+        f"Sample\tSBS1\tSBS37\tSBS39\tSBS46\nlow\t{background}\t5\t11\t14\n",
         encoding="ascii",
     )
     high.write_text("Sample\tSBS46\nhigh\t1\n", encoding="ascii")
@@ -164,6 +169,9 @@ def test_pre_fifa_status_uses_summed_low_vaf_artifact_fraction(
     ffpe_status.write_report(output, "A", "pre_fifa", 0.0, low, high)
     row = read_report(output)[0]
     assert 0 < float(row["cosine_similarity"]) < 0.8
+    assert float(row["ffpe_artifact_signature_fraction"]) == pytest.approx(
+        30 / (background + 30)
+    )
     assert row["second_artifact_signature_fraction"] == "1.0"
     assert row["status"] == expected_status
 
@@ -245,6 +253,7 @@ def test_reports_handle_zero_profiles_threshold_boundary_and_merge(
         "",
         "0.0",
     ]
+    assert [row["ffpe_artifact_signature_fraction"] for row in rows] == ["0.0", "", ""]
     assert all(row["SBS37_SBS39_cosine_similarity"] == "" for row in rows)
 
 

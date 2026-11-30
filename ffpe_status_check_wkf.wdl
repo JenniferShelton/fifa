@@ -22,7 +22,7 @@ workflow FfpeStatusCheck {
         cosmic_signatures: "Genome-matched deconstructSigs COSMIC .rda, or a MuSiCal SBS96 reference table when use_musical is true."
         genome_build: "Genome build expected by the selected signature tool, e.g. GRCh38."
         use_musical: "Use MuSiCal SBS96 refitting. Defaults to deconstructSigs."
-        pre_fifa_csv: "Report for VAF below 0.40 (first) and VAF at least 0.40 (second). The pre-FIFA status is FFPE-like when the first group's combined SBS37, SBS39, and SBS46 fraction exceeds 0.2 and the cosine excluding SBS2 and SBS13 is below 0.8."
+        pre_fifa_csv: "Report for VAF below 0.40 (first) and VAF at least 0.40 (second). The ffpe_artifact_signature_fraction column is the first group's combined SBS37, SBS39, and SBS46 fraction. FFPE-like status requires this fraction above 0.3 and the cosine excluding SBS2 and SBS13 below 0.8."
         post_fifa_csv: "Cohort report for FIFA Artifact (first) and Real (second). Omitted when no annotated VCFs are supplied."
     }
 

@@ -17,7 +17,7 @@ FIFA_LABELS = ("FIFA_LABEL", "FIFA_Label")
 DNA_BASES = frozenset("ACGT")
 PRE_FIFA_EXCLUDED_SIGNATURES = frozenset(("SBS2", "SBS13"))
 ARTIFACT_SIGNATURES = ("SBS37", "SBS39", "SBS46")
-FFPE_ARTIFACT_FRACTION_CUTOFF = 0.2
+FFPE_ARTIFACT_FRACTION_CUTOFF = 0.3
 FFPE_COSINE_CUTOFF = 0.8
 LOGGER = logging.getLogger(__name__)
 REPORT_COLUMNS = (
@@ -26,6 +26,7 @@ REPORT_COLUMNS = (
     "first_artifact_signature_fraction",
     "second_artifact_signature_fraction",
     "SBS37_SBS39_cosine_similarity",
+    "ffpe_artifact_signature_fraction",
     "status",
 )
 
@@ -193,10 +194,13 @@ def write_report(
     artifact_similarity = sum_cosine(cosine_terms(first, second, ("SBS37", "SBS39")))
     first_artifact_fraction = artifact_signature_fraction(first)
     second_artifact_fraction = artifact_signature_fraction(second)
+    ffpe_artifact_fraction = (
+        first_artifact_fraction if comparison == "pre_fifa" else None
+    )
     if comparison == "pre_fifa":
         ffpe_like = (
-            first_artifact_fraction is not None
-            and first_artifact_fraction > FFPE_ARTIFACT_FRACTION_CUTOFF
+            ffpe_artifact_fraction is not None
+            and ffpe_artifact_fraction > FFPE_ARTIFACT_FRACTION_CUTOFF
             and similarity is not None
             and similarity < FFPE_COSINE_CUTOFF
         )
@@ -216,6 +220,7 @@ def write_report(
                 first_artifact_fraction,
                 second_artifact_fraction,
                 artifact_similarity,
+                ffpe_artifact_fraction,
                 status,
             ]
         )

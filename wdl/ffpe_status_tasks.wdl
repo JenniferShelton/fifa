@@ -31,7 +31,7 @@ task SplitStatusVcf {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:33d2f3d4dcd14f1f0f284fa0319eed72841b1b717f0fc47549fa58b21115301e"
         memory: memoryGb + "GB"
         mem: memoryGb + "G"
         disks: "local-disk " + (5 * ceil(size(vcf, "GB")) + 10) + " HDD"
@@ -119,7 +119,7 @@ task DeconstructStatusProfile {
         File cosmic_signatures
         String genome_build
         String tumorId
-        Int memoryGb = 48
+        Int memoryGb = 96
         String qos = "preemption"
         String partition = "preemption"
         String cpuPlatform = "Intel Cascade Lake"
@@ -230,7 +230,7 @@ task CompareStatusProfiles {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:33d2f3d4dcd14f1f0f284fa0319eed72841b1b717f0fc47549fa58b21115301e"
         memory: memoryGb + "GB"
         mem: memoryGb + "G"
         runtime_minutes: "600"
@@ -262,7 +262,7 @@ task MergeStatusReports {
     }
 
     runtime {
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:33d2f3d4dcd14f1f0f284fa0319eed72841b1b717f0fc47549fa58b21115301e"
         mem: memoryGb + "G"
         memory: memoryGb + "GB"
         runtime_minutes: "600"
