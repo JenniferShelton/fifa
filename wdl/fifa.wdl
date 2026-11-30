@@ -582,7 +582,7 @@ task ExtractionMobsterFree {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -656,7 +656,7 @@ task Extraction {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -721,7 +721,7 @@ task MobsterFitCommpressed {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "300"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -786,7 +786,7 @@ task MobsterFit {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "300"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -841,7 +841,7 @@ task DescribeMobsterFit {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -890,7 +890,7 @@ task MergeMobsterFit {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -971,7 +971,7 @@ task ExtractionWithMobsterFit {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -1027,7 +1027,7 @@ task Prediction {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         partition: "cpu"
         cpuPlatform : cpuPlatform
@@ -1086,7 +1086,7 @@ task PredictionWithRna {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         cpuPlatform : cpuPlatform
         partition: "cpu"
@@ -1130,7 +1130,7 @@ task Merge {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "3000"
         partition: "cpu"
         cpuPlatform : cpuPlatform
@@ -1181,7 +1181,7 @@ task ReTraining {
         cpu : threads
         disks: "local-disk " + diskSize + " LOCAL"
         memory : memoryGb + "GB"
-        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:7d9343042e6d540517ca98d2afdaefc46aaef6d6c391c0ffc569c3189a493f20"
+        docker : "us.gcr.io/nygc-comp-s-fd4e/fifa@sha256:2e5c316d8f0b413bfbcda2a1e7ab10a4ed696b872dc142f39d03d8e9ec732ba8"
         runtime_minutes: "6000"
         partition: "cpu"
         cpuPlatform : cpuPlatform
