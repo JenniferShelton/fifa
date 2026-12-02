@@ -116,15 +116,34 @@ def test_split_rejects_invalid_fifa_labels(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "comparison, expected_similarity, expected_fraction, expected_status",
+    (
+        "comparison",
+        "expected_type",
+        "expected_similarity",
+        "expected_fraction",
+        "expected_status",
+    ),
     [
-        ("pre_fifa", 36 / (sqrt(50) * 13), "0.3", "non_ffpe_like"),
-        ("post_fifa", 324 / sqrt(214 * 690), "", "profiles_similar"),
+        (
+            "pre_fifa",
+            "pre_fifa_high_vs_low_vaf",
+            36 / (sqrt(50) * 13),
+            "0.3",
+            "non_ffpe_like",
+        ),
+        (
+            "post_fifa",
+            "post_fifa_real_vs_artifact",
+            324 / sqrt(214 * 690),
+            "",
+            "profiles_similar",
+        ),
     ],
 )
 def test_report_calculates_group_fractions_and_comparison_cosine(
     tmp_path: Path,
     comparison: str,
+    expected_type: str,
     expected_similarity: float,
     expected_fraction: str,
     expected_status: str,
@@ -143,12 +162,25 @@ def test_report_calculates_group_fractions_and_comparison_cosine(
     ffpe_status.write_report(output, "tumor,one", comparison, 0.5, first, second)
     row = read_report(output)[0]
     assert row["sample_id"] == "tumor,one"
+    assert row["comparison_type"] == expected_type
     assert float(row["cosine_similarity"]) == pytest.approx(expected_similarity)
     assert float(row["first_artifact_signature_fraction"]) == pytest.approx(9 / 30)
     assert float(row["second_artifact_signature_fraction"]) == pytest.approx(5 / 48)
     assert row["SBS37_SBS39_cosine_similarity"] == "0.0"
     assert row["ffpe_artifact_signature_fraction"] == expected_fraction
     assert row["status"] == expected_status
+    expected_weights = {
+        "SBS37_fraction": (0, 4),
+        "SBS39_fraction": (5, 0),
+        "SBS46_fraction": (0, 5),
+        "artifact_signature_fraction": (5, 9),
+        "SBS2_fraction": (11, 8),
+        "SBS13_fraction": (20, 10),
+        "apobec_signature_fraction": (31, 18),
+    }
+    for column, (left, right) in expected_weights.items():
+        assert float(row[f"left_{column}"]) == pytest.approx(left / 48)
+        assert float(row[f"right_{column}"]) == pytest.approx(right / 30)
 
 
 @pytest.mark.parametrize(
@@ -255,6 +287,15 @@ def test_reports_handle_zero_profiles_threshold_boundary_and_merge(
     ]
     assert [row["ffpe_artifact_signature_fraction"] for row in rows] == ["0.0", "", ""]
     assert all(row["SBS37_SBS39_cosine_similarity"] == "" for row in rows)
+    assert [row["comparison_type"] for row in rows] == [
+        "pre_fifa_high_vs_low_vaf",
+        "post_fifa_real_vs_artifact",
+        "post_fifa_real_vs_artifact",
+    ]
+    for row, left, right in zip(rows, ("0.0", "", "0.0"), ("0.0", "0.0", "")):
+        for column in ffpe_status.SIGNATURE_FRACTION_COLUMNS:
+            assert row[f"left_{column}"] == left
+            assert row[f"right_{column}"] == right
 
 
 @pytest.mark.parametrize("similarity_threshold", [-0.01, 1.01, float("nan")])

@@ -22,8 +22,8 @@ workflow FfpeStatusCheck {
         cosmic_signatures: "Genome-matched deconstructSigs COSMIC .rda, or a MuSiCal SBS96 reference table when use_musical is true."
         genome_build: "Genome build expected by the selected signature tool, e.g. GRCh38."
         use_musical: "Use MuSiCal SBS96 refitting. Defaults to deconstructSigs."
-        pre_fifa_csv: "Report for VAF below 0.40 (first) and VAF at least 0.40 (second). The ffpe_artifact_signature_fraction column is the first group's combined SBS37, SBS39, and SBS46 fraction. FFPE-like status requires this fraction above 0.3 and the cosine excluding SBS2 and SBS13 below 0.8."
-        post_fifa_csv: "Cohort report for FIFA Artifact (first) and Real (second). Omitted when no annotated VCFs are supplied."
+        pre_fifa_csv: "Left signature fractions are for VAF at least 0.40. Right fractions are for VAF below 0.40. FFPE-like status requires the right artifact fraction above 0.3 and the cosine excluding SBS2 and SBS13 below 0.8."
+        post_fifa_csv: "Left signature fractions are for FIFA Real. Right fractions are for FIFA Artifact. Cosine similarity includes all fitted SBS signatures. Omitted when no annotated VCFs are supplied."
     }
 
     Array[Pair[File, String]] samples = zip(vcfs, tumor_ids)

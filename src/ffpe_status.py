@@ -15,8 +15,14 @@ from typing import Dict, List, Optional, Sequence, Tuple
 VAF_THRESHOLD = 0.4
 FIFA_LABELS = ("FIFA_LABEL", "FIFA_Label")
 DNA_BASES = frozenset("ACGT")
-PRE_FIFA_EXCLUDED_SIGNATURES = frozenset(("SBS2", "SBS13"))
 ARTIFACT_SIGNATURES = ("SBS37", "SBS39", "SBS46")
+APOBEC_SIGNATURES = ("SBS2", "SBS13")
+SIGNATURE_FRACTION_COLUMNS = {
+    **{f"{name}_fraction": (name,) for name in ARTIFACT_SIGNATURES},
+    "artifact_signature_fraction": ARTIFACT_SIGNATURES,
+    **{f"{name}_fraction": (name,) for name in APOBEC_SIGNATURES},
+    "apobec_signature_fraction": APOBEC_SIGNATURES,
+}
 FFPE_ARTIFACT_FRACTION_CUTOFF = 0.3
 FFPE_COSINE_CUTOFF = 0.8
 LOGGER = logging.getLogger(__name__)
@@ -28,6 +34,11 @@ REPORT_COLUMNS = (
     "SBS37_SBS39_cosine_similarity",
     "ffpe_artifact_signature_fraction",
     "status",
+    "comparison_type",
+) + tuple(
+    f"{side}_{column}"
+    for side in ("left", "right")
+    for column in SIGNATURE_FRACTION_COLUMNS
 )
 
 
@@ -162,15 +173,15 @@ def sum_cosine(terms: Dict[str, float]) -> Optional[float]:
     return 1.0 if math.isclose(similarity, 1.0, rel_tol=1e-15) else similarity
 
 
-def artifact_signature_fraction(profile: Dict[str, float]) -> Optional[float]:
-    """Return the share of total fitted SBS exposure assigned to artifact signatures."""
+def signature_fractions(profile: Dict[str, float]) -> Dict[str, Optional[float]]:
+    """Report signature and group fractions of total fitted SBS exposure."""
     total = math.fsum(profile.values())
     if not total:
-        return None
-    artifact_exposure = math.fsum(
-        profile.get(name, 0.0) for name in ARTIFACT_SIGNATURES
-    )
-    return artifact_exposure / total
+        return dict.fromkeys(SIGNATURE_FRACTION_COLUMNS)
+    return {
+        column: math.fsum(profile.get(name, 0.0) for name in signatures) / total
+        for column, signatures in SIGNATURE_FRACTION_COLUMNS.items()
+    }
 
 
 def write_report(
@@ -181,23 +192,27 @@ def write_report(
     first_path: Optional[Path],
     second_path: Optional[Path],
 ) -> None:
-    """Report low/high VAF or Artifact/Real profiles in that order."""
+    """Report high/low VAF or Real/Artifact from low/high or Artifact/Real inputs."""
     if not 0 <= threshold <= 1:
         raise ValueError("Cosine similarity threshold must be between 0 and 1")
 
     first = read_profile(first_path)
     second = read_profile(second_path)
     signatures = first.keys() | second.keys()
-    if comparison == "pre_fifa":
-        signatures -= PRE_FIFA_EXCLUDED_SIGNATURES
+    pre_fifa = comparison == "pre_fifa"
+    if pre_fifa:
+        signatures.difference_update(APOBEC_SIGNATURES)
     similarity = sum_cosine(cosine_terms(first, second, sorted(signatures)))
     artifact_similarity = sum_cosine(cosine_terms(first, second, ("SBS37", "SBS39")))
-    first_artifact_fraction = artifact_signature_fraction(first)
-    second_artifact_fraction = artifact_signature_fraction(second)
-    ffpe_artifact_fraction = (
-        first_artifact_fraction if comparison == "pre_fifa" else None
+    left_fractions = signature_fractions(second)
+    right_fractions = signature_fractions(first)
+    first_artifact_fraction = right_fractions["artifact_signature_fraction"]
+    second_artifact_fraction = left_fractions["artifact_signature_fraction"]
+    ffpe_artifact_fraction = first_artifact_fraction if pre_fifa else None
+    comparison_type = (
+        "pre_fifa_high_vs_low_vaf" if pre_fifa else "post_fifa_real_vs_artifact"
     )
-    if comparison == "pre_fifa":
+    if pre_fifa:
         ffpe_like = (
             ffpe_artifact_fraction is not None
             and ffpe_artifact_fraction > FFPE_ARTIFACT_FRACTION_CUTOFF
@@ -211,18 +226,24 @@ def write_report(
         status = "profiles_distinct" if similarity < threshold else "profiles_similar"
 
     with output.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(REPORT_COLUMNS)
+        writer = csv.DictWriter(handle, fieldnames=REPORT_COLUMNS)
+        writer.writeheader()
         writer.writerow(
-            [
-                tumor_id,
-                similarity,
-                first_artifact_fraction,
-                second_artifact_fraction,
-                artifact_similarity,
-                ffpe_artifact_fraction,
-                status,
-            ]
+            {
+                "sample_id": tumor_id,
+                "cosine_similarity": similarity,
+                "first_artifact_signature_fraction": first_artifact_fraction,
+                "second_artifact_signature_fraction": second_artifact_fraction,
+                "SBS37_SBS39_cosine_similarity": artifact_similarity,
+                "ffpe_artifact_signature_fraction": ffpe_artifact_fraction,
+                "status": status,
+                "comparison_type": comparison_type,
+                **{f"left_{column}": value for column, value in left_fractions.items()},
+                **{
+                    f"right_{column}": value
+                    for column, value in right_fractions.items()
+                },
+            }
         )
 
 
